@@ -1,0 +1,7 @@
+/litmus-control
+bin/
+coverage.*
+*.coverprofile
+.env
+.idea/
+.DS_Store
