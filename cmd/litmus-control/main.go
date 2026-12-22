@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"git.tryst.online/potato/litmus-control/internal/engine"
 	"git.tryst.online/potato/litmus-control/internal/server"
 )
 
@@ -22,11 +23,22 @@ func main() {
 func run() error {
 	addr := os.Getenv("LITMUS_CONTROL_ADDR")
 	if addr == "" {
-		addr = ":8080"
+		addr = "127.0.0.1:8080"
 	}
+	apiToken := os.Getenv("LITMUS_API_TOKEN")
+	if apiToken == "" {
+		return errors.New("set LITMUS_API_TOKEN")
+	}
+	dialCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	client, err := engine.Dial(dialCtx, os.Getenv("LITMUS_ENGINE_SOCKET"), os.Getenv("LITMUS_CONTROL_TOKEN"))
+	cancel()
+	if err != nil {
+		return err
+	}
+	defer client.Close()
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           server.NewRouter(),
+		Handler:           server.NewRouter(client, apiToken),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -41,8 +53,11 @@ func run() error {
 	select {
 	case err := <-serveErr:
 		return err
+	case <-client.Done():
+		return errors.New("engine connection closed")
 	case <-ctx.Done():
 		stop()
+		client.Close() // release open event streams before waiting for HTTP shutdown
 		log.Print("shutting down litmus-control")
 	}
 
