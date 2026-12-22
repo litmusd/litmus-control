@@ -12,6 +12,7 @@ import (
 
 type api struct{ client *engine.Client }
 
+// NewRouter protects every controller route except the Go process health probe.
 func NewRouter(client *engine.Client, token string) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
