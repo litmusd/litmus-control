@@ -1,13 +1,13 @@
-# litmus-control
+# litmus-controller
 
 Local Go/Gin controller for `litmus-engine`. This stage exposes the Rust actor API; no LLM, persistence, event replay or automatic reconnection. One authenticated Go controller per engine. Go never connects to Minecraft directly.
 
 ## Start in order
 
-Use sibling checkouts of `litmus-mods`, `litmus-proto`, `litmus-engine` and `litmus-control`. Supply three independent, nonempty secrets via the environment: `LITMUS_AUTH_TOKEN` for Minecraft ↔ Rust, `LITMUS_CONTROL_TOKEN` for Rust ↔ Go, `LITMUS_API_TOKEN` for HTTP bearer auth. Use paths in a private directory. Do not run the preview against the same server.
+Use sibling checkouts of `litmus-mods`, `litmus-proto`, `litmus-engine` and `litmus-controller`. Supply three independent, nonempty secrets via the environment: `LITMUS_AUTH_TOKEN` for Minecraft ↔ Rust, `LITMUS_CONTROLLER_TOKEN` for Rust ↔ Go, `LITMUS_API_TOKEN` for HTTP bearer auth. Use paths in a private directory. Do not run the preview against the same server.
 
 1. Start a SHM-enabled `litmus-server` with `LITMUS_SOCKET_PATH` and `LITMUS_AUTH_TOKEN` set. Wait for its socket.
-2. In `litmus-engine`, set `LITMUS_AUTH_TOKEN` and `LITMUS_CONTROL_TOKEN`. Set `LITMUS_ENGINE_SOCKET` to a **different, unused** socket path. Run:
+2. In `litmus-engine`, set `LITMUS_AUTH_TOKEN` and `LITMUS_CONTROLLER_TOKEN`. Set `LITMUS_ENGINE_SOCKET` to a **different, unused** socket path. Run:
 
    ```sh
    cargo run --locked --release --bin litmus-engine -- \
@@ -15,7 +15,7 @@ Use sibling checkouts of `litmus-mods`, `litmus-proto`, `litmus-engine` and `lit
    ```
 
    Wait for the attached-bot count. The controller socket is optional for engine-only runs. If a forced exit leaves a stale socket, verify the old process is stopped before removing it.
-3. In `litmus-control`, set `LITMUS_ENGINE_SOCKET`, `LITMUS_CONTROL_TOKEN` and `LITMUS_API_TOKEN`. Run `go run ./cmd/litmus-control`. HTTP defaults to `127.0.0.1:8080` (`LITMUS_CONTROL_ADDR` overrides). Keep this plaintext API local. Stop Go with SIGINT or SIGTERM.
+3. In `litmus-controller`, set `LITMUS_ENGINE_SOCKET`, `LITMUS_CONTROLLER_TOKEN` and `LITMUS_API_TOKEN`. Run `go run ./cmd/litmus-controller`. HTTP defaults to `127.0.0.1:8080` (`LITMUS_CONTROLLER_ADDR` overrides). Keep this plaintext API local. Stop Go with SIGINT or SIGTERM.
 
 ## HTTP
 
@@ -65,7 +65,7 @@ Wait uses 1–1200 simulated ticks. Scan modes: `ground`, `horizon`, `surroundin
 ```sh
 go test -race ./...
 go vet ./...
-go build -o bin/litmus-control ./cmd/litmus-control
+go build -o bin/litmus-controller ./cmd/litmus-controller
 ```
 
 Go bindings are checked in. Regenerate after changes to the controller schema with `protoc` and `protoc-gen-go` v1.36.10 on PATH:

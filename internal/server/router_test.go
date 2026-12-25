@@ -80,7 +80,7 @@ func TestHealthz(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body["status"] != "ok" || body["service"] != "litmus-control" {
+	if body["status"] != "ok" || body["service"] != "litmus-controller" {
 		t.Errorf("unexpected health response: %v", body)
 	}
 }

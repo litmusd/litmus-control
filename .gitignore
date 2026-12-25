@@ -1,4 +1,4 @@
-/litmus-control
+/litmus-controller
 bin/
 coverage.*
 *.coverprofile

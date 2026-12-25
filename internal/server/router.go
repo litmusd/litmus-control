@@ -17,7 +17,7 @@ func NewRouter(client *engine.Client, token string) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 	r.GET("/healthz", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "litmus-control"})
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "litmus-controller"})
 	})
 	v1 := r.Group("/api/v1", func(c *gin.Context) {
 		if token == "" || subtle.ConstantTimeCompare([]byte(c.GetHeader("Authorization")), []byte("Bearer "+token)) != 1 {

@@ -21,7 +21,7 @@ func main() {
 }
 
 func run() error {
-	addr := os.Getenv("LITMUS_CONTROL_ADDR")
+	addr := os.Getenv("LITMUS_CONTROLLER_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
@@ -30,7 +30,7 @@ func run() error {
 		return errors.New("set LITMUS_API_TOKEN")
 	}
 	dialCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	client, err := engine.Dial(dialCtx, os.Getenv("LITMUS_ENGINE_SOCKET"), os.Getenv("LITMUS_CONTROL_TOKEN"))
+	client, err := engine.Dial(dialCtx, os.Getenv("LITMUS_ENGINE_SOCKET"), os.Getenv("LITMUS_CONTROLLER_TOKEN"))
 	cancel()
 	if err != nil {
 		return err
@@ -46,7 +46,7 @@ func run() error {
 	defer stop()
 	serveErr := make(chan error, 1)
 	go func() {
-		log.Printf("starting litmus-control on %s", addr)
+		log.Printf("starting litmus-controller on %s", addr)
 		serveErr <- srv.ListenAndServe()
 	}()
 
@@ -58,7 +58,7 @@ func run() error {
 	case <-ctx.Done():
 		stop()
 		client.Close() // release open event streams before waiting for HTTP shutdown
-		log.Print("shutting down litmus-control")
+		log.Print("shutting down litmus-controller")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -69,6 +69,6 @@ func run() error {
 	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
-	log.Print("litmus-control stopped")
+	log.Print("litmus-controller stopped")
 	return nil
 }
