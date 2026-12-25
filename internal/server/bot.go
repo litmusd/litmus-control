@@ -3,7 +3,7 @@ package server
 import (
 	"net/http"
 
-	"git.tryst.online/potato/litmus-control/internal/engine/pb"
+	"git.tryst.online/potato/litmus-controller/internal/engine/pb"
 	"github.com/gin-gonic/gin"
 )
 

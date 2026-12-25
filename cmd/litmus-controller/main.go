@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"git.tryst.online/potato/litmus-control/internal/engine"
-	"git.tryst.online/potato/litmus-control/internal/server"
+	"git.tryst.online/potato/litmus-controller/internal/engine"
+	"git.tryst.online/potato/litmus-controller/internal/server"
 )
 
 func main() {

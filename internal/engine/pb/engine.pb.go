@@ -1802,7 +1802,7 @@ const file_litmus_engine_v1_engine_proto_rawDesc = "" +
 	"\vScanSummary\x121\n" +
 	"\x14viewpoints_completed\x18\x01 \x01(\rR\x13viewpointsCompleted\x12?\n" +
 	"\rentities_seen\x18\x02 \x03(\v2\x1a.litmus.engine.v1.SightingR\fentitiesSeen\x12\x1c\n" +
-	"\ttruncated\x18\x03 \x01(\bR\ttruncatedB;Z9git.tryst.online/potato/litmus-control/internal/engine/pbb\x06proto3"
+	"\ttruncated\x18\x03 \x01(\bR\ttruncatedB>Z<git.tryst.online/potato/litmus-controller/internal/engine/pbb\x06proto3"
 
 var (
 	file_litmus_engine_v1_engine_proto_rawDescOnce sync.Once

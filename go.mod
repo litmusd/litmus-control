@@ -1,4 +1,4 @@
-module git.tryst.online/potato/litmus-control
+module git.tryst.online/potato/litmus-controller
 
 go 1.27.5
 
