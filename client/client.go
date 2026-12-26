@@ -1,5 +1,7 @@
-// Package engine owns the single authenticated controller connection.
-package engine
+// Package client connects directly to an Engine v1 Unix socket, without HTTP.
+// Each engine serves one controller. Share a Client across goroutines and close
+// it when finished. Lost connections are not retried or replayed.
+package client
 
 import (
 	"context"
@@ -16,10 +18,12 @@ import (
 
 const maxFrame = 1 << 20
 
+// Error is an engine rejection. Inspect Code rather than parsing Message.
 type Error struct{ Code, Message string }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
+// Client multiplexes calls and unsolicited events. Construct it with Dial.
 type Client struct {
 	conn    net.Conn
 	write   sync.Mutex
@@ -30,6 +34,8 @@ type Client struct {
 	done    chan struct{}
 }
 
+// Dial connects and authenticates. The context does not own the connection
+// after Dial returns. Canceling a call does not undo work already admitted.
 func Dial(ctx context.Context, socket, token string) (*Client, error) {
 	if socket == "" || token == "" {
 		return nil, errors.New("engine socket and token required")

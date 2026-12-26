@@ -13,6 +13,12 @@ Set `LITMUS_ENGINE_SOCKET` to a running engine's Unix socket in a private direct
 
 The gateway authenticates before starting HTTP. It uses the engine's single controller connection and exits on disconnect; there is no automatic reconnection or replay.
 
+## Go client instead of HTTP
+
+Import `git.tryst.online/potato/litmus-controller/client` and `git.tryst.online/potato/litmus-controller/client/pb` from your own Go module. For a local checkout use `go mod edit -replace=git.tryst.online/potato/litmus-controller=/absolute/path/to/checkout` and `go mod tidy` after importing. Try `go run ./examples/info` with the engine socket and controller token **instead of** starting the gateway.
+
+Share one `client.Dial` connection across calls, check `Done()` for disconnect and `Close()` when finished. Use `Subscribe` before `Start`; a slow subscriber's channel closes. Pass the exact `Target` from the observation that motivated your decision, including generation and control epoch. On conflict read fresh state; a local timeout does not cancel an admitted operation. `Cancel` needs the original execution ID.
+
 ## HTTP
 
 `GET /healthz` is public and checks the Go process only. All other routes require `Authorization: Bearer <LITMUS_API_TOKEN>`. Request bodies are JSON, up to 16 KiB. Paths below are relative to `/api/v1`.

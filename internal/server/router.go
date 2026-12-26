@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"git.tryst.online/potato/litmus-controller/internal/engine"
+	engine "git.tryst.online/potato/litmus-controller/client"
 	"github.com/gin-gonic/gin"
 )
 

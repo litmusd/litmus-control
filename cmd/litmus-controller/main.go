@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"git.tryst.online/potato/litmus-controller/internal/engine"
+	engine "git.tryst.online/potato/litmus-controller/client"
 	"git.tryst.online/potato/litmus-controller/internal/server"
 )
 
