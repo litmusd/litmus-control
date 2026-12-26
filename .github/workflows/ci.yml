@@ -13,6 +13,7 @@ jobs:
       - uses: arduino/setup-protoc@v3
         with:
           version: '33.5'
+          repo-token: ${{ github.token }}
       - name: Verify checked-in bindings
         run: |
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10
