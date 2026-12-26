@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"git.tryst.online/potato/litmus-controller/internal/engine/pb"
+	"git.tryst.online/potato/litmus-controller/client/pb"
 )
 
 func TestConcurrentCallsAndEvent(t *testing.T) {
