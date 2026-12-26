@@ -1,0 +1,55 @@
+name: Controller
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: '33.5'
+      - name: Verify checked-in bindings
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10
+          ./scripts/generate.sh
+          git diff --exit-code -- client/pb
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx openapi-spec-validator@0.9.0 docs/openapi.yaml
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: |
+          go build -o bin/litmus-controller ./cmd/litmus-controller
+          tar -C bin -czf controller-linux-amd64.tar.gz litmus-controller
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litmus-controller-linux-amd64
+          path: controller-linux-amd64.tar.gz
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: litmus-controller-linux-amd64
+      - name: Require a version tag
+        run: |
+          tag=$GITHUB_REF_NAME
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            controller-linux-amd64.tar.gz
+            docs/openapi.yaml

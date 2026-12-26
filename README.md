@@ -21,11 +21,13 @@ Share one `client.Dial` connection across calls, check `Done()` for disconnect a
 
 ## HTTP
 
+See the [OpenAPI contract](docs/openapi.yaml) for payloads and SSE framing. This project owns HTTP v1. Keep changes additive; introduce a new path version for incompatible behavior. Product tags `vX.Y.Z` release a Linux x86-64 binary archive and the API specification.
+
 `GET /healthz` is public and checks the Go process only. All other routes require `Authorization: Bearer <LITMUS_API_TOKEN>`. Request bodies are JSON, up to 16 KiB. Paths below are relative to `/api/v1`.
 
 | Method | Path | Result |
 | --- | --- | --- |
-| GET | `/engine` | Rust version, workers, bot count, capabilities |
+| GET | `/engine` | Engine version, workers, bot count, capabilities |
 | GET | `/bots` | Attached bots |
 | POST | `/bots` | `201` bot; supply `name`, `position:{x,y,z}`, optional `dimension`, `yaw`, `pitch` |
 | GET | `/bots/:id` | Status, `current_operation` progress and `last_result` (latest terminal status only) |

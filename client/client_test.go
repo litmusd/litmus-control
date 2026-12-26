@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net"
@@ -10,6 +11,17 @@ import (
 
 	"git.tryst.online/potato/litmus-controller/client/pb"
 )
+
+func TestPublicInfoFixture(t *testing.T) {
+	var buf bytes.Buffer
+	req := &pb.Request{RequestId: 42, Call: &pb.Request_GetEngineInfo{GetEngineInfo: &pb.Empty{}}}
+	if err := writeFrame(&buf, req); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(buf.Bytes(), []byte{4, 0, 0, 0, 8, 42, 0x1a, 0}) {
+		t.Fatalf("get_engine_info frame: %x", buf.Bytes())
+	}
+}
 
 func TestConcurrentCallsAndEvent(t *testing.T) {
 	left, right := net.Pipe()

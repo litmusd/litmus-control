@@ -1,0 +1,349 @@
+openapi: 3.0.3
+info:
+  title: Litmus Controller
+  version: 1.0.0
+  description: |
+    Local bot gateway. Maximum request body 16 KiB. No event replay.
+    Use lossless integer parsing for execution IDs and tick counters.
+servers:
+  - url: http://127.0.0.1:8080
+security:
+  - bearer: []
+paths:
+  /healthz:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Process health, not engine readiness
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [ok]}
+                  service: {type: string, enum: [litmus-controller]}
+  /api/v1/engine:
+    get:
+      operationId: engineInfo
+      responses:
+        '200':
+          description: Engine information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: {type: string}
+                  workers: {type: integer}
+                  bot_count: {type: integer}
+                  capabilities:
+                    type: array
+                    nullable: true
+                    items: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots:
+    get:
+      operationId: listBots
+      responses:
+        '200':
+          description: Attached actors
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bots:
+                    type: array
+                    items: {$ref: '#/components/schemas/Bot'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: spawnBot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, position]
+              properties:
+                name: {type: string, pattern: '^[A-Za-z0-9_]{1,16}$'}
+                position: {$ref: '#/components/schemas/Point'}
+                dimension: {type: string, default: 'minecraft:overworld'}
+                yaw: {type: number}
+                pitch: {type: number, minimum: -90, maximum: 90}
+      responses:
+        '201': {$ref: '#/components/responses/Bot'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots/{id}:
+    parameters:
+      - $ref: '#/components/parameters/BotID'
+    get:
+      operationId: getBot
+      responses:
+        '200': {$ref: '#/components/responses/Bot'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: despawnBot
+      responses:
+        '204': {description: Removed}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots/{id}/respawn:
+    parameters:
+      - $ref: '#/components/parameters/BotID'
+    post:
+      operationId: respawnBot
+      responses:
+        '202':
+          description: Requested; await a fresh live observation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [requested]}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots/{id}/observation:
+    parameters:
+      - $ref: '#/components/parameters/BotID'
+    get:
+      operationId: observeBot
+      responses:
+        '200':
+          description: Personal observation, not the world mirror
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Observation'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots/{id}/operations:
+    parameters:
+      - $ref: '#/components/parameters/BotID'
+    post:
+      operationId: startOperation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/Wait'
+                - $ref: '#/components/schemas/Scan'
+                - $ref: '#/components/schemas/LookAt'
+                - $ref: '#/components/schemas/MoveTo'
+      responses:
+        '202':
+          description: Admitted, not completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [started]}
+                  execution_id: {type: integer, minimum: 1}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/bots/{id}/operations/{execId}:
+    parameters:
+      - $ref: '#/components/parameters/BotID'
+      - name: execId
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    delete:
+      operationId: cancelOperation
+      responses:
+        '200':
+          description: Cancelled this execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [cancelled]}
+                  execution_id: {type: integer, minimum: 1}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/events:
+    get:
+      operationId: streamEvents
+      parameters:
+        - name: bot_id
+          in: query
+          schema: {$ref: '#/components/schemas/ID'}
+      responses:
+        '200':
+          description: |
+            Live SSE. Each event name is the Event type and each data line is
+            a JSON Event. Subscribe before issuing commands. No replay.
+          content:
+            text/event-stream:
+              schema: {type: string}
+              example: |
+                event: reflex.started
+                data: {"type":"reflex.started","bot_id":1}
+
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    BotID:
+      name: id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/ID'}
+  responses:
+    Error:
+      description: |
+        400 invalid input, 401 bearer required, 404 unknown bot,
+        409 busy/stale/not ready, 422 rejected operation, 502 upstream error.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+              message: {type: string}
+    Bot:
+      description: Bot status; alive is unknown until observed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Bot'}
+  schemas:
+    ID: {type: integer, minimum: 0, maximum: 4294967295}
+    Point:
+      type: object
+      additionalProperties: false
+      required: [x, y, z]
+      properties:
+        x: {type: number}
+        y: {type: number}
+        z: {type: number}
+    Bot:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/ID'}
+        name: {type: string}
+        observed: {type: boolean}
+        alive: {type: boolean}
+        server_tick: {type: integer}
+        active_reflex: {type: string}
+        navigation_blocked: {type: boolean}
+        current_operation:
+          type: object
+          nullable: true
+          properties:
+            execution_id: {type: integer}
+            type: {type: string}
+            remaining_ticks: {type: integer}
+            completed_steps: {type: integer}
+            replans: {type: integer}
+            total_steps: {type: integer}
+            error_deg: {type: number}
+            phase: {type: string}
+        last_result: {$ref: '#/components/schemas/Event'}
+    Event:
+      type: object
+      nullable: true
+      properties:
+        type:
+          type: string
+          enum:
+            - operation.finished
+            - operation.interrupted
+            - reflex.started
+            - reflex.finished
+        bot_id: {$ref: '#/components/schemas/ID'}
+        execution_id: {type: integer}
+        status: {type: string}
+        reason: {type: string}
+        server_tick: {type: integer}
+        scan_summary:
+          type: object
+          properties:
+            viewpoints_completed: {type: integer}
+            entities_seen:
+              type: array
+              items: {$ref: '#/components/schemas/Sighting'}
+            truncated: {type: boolean}
+    Sighting:
+      type: object
+      properties:
+        id: {type: integer}
+        entity_type: {type: string}
+        position: {$ref: '#/components/schemas/Point'}
+        source_tick: {type: integer}
+        observed_tick: {type: integer}
+    Observation:
+      type: object
+      properties:
+        bot_id: {$ref: '#/components/schemas/ID'}
+        server_tick: {type: integer}
+        dimension: {type: string}
+        position: {$ref: '#/components/schemas/Point'}
+        rotation:
+          type: object
+          properties:
+            yaw: {type: number}
+            pitch: {type: number}
+        health: {type: number}
+        air: {type: integer}
+        food: {type: integer}
+        alive: {type: boolean}
+        in_water: {type: boolean}
+        in_lava: {type: boolean}
+        active_reflex: {type: string}
+        navigation_blocked: {type: boolean}
+        visible_entities:
+          type: array
+          items: {$ref: '#/components/schemas/Sighting'}
+    Wait:
+      type: object
+      additionalProperties: false
+      required: [type, params]
+      properties:
+        type: {type: string, enum: [wait]}
+        params:
+          type: object
+          additionalProperties: false
+          required: [ticks]
+          properties:
+            ticks: {type: integer, minimum: 1, maximum: 1200}
+    Scan:
+      type: object
+      additionalProperties: false
+      required: [type, params]
+      properties:
+        type: {type: string, enum: [scan]}
+        params:
+          type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: {type: string, enum: [ground, horizon, surroundings]}
+    LookAt:
+      type: object
+      additionalProperties: false
+      required: [type, params]
+      properties:
+        type: {type: string, enum: [look_at]}
+        params: {$ref: '#/components/schemas/Point'}
+    MoveTo:
+      type: object
+      additionalProperties: false
+      required: [type, params]
+      properties:
+        type: {type: string, enum: [move_to]}
+        params:
+          type: object
+          description: Integer feet cell with known support and clearance
+          additionalProperties: false
+          required: [x, y, z]
+          properties:
+            x: {type: integer, format: int32}
+            y: {type: integer, format: int32}
+            z: {type: integer, format: int32}
+            allow_water: {type: boolean, default: false}
