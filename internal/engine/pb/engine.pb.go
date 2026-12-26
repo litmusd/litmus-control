@@ -22,7 +22,7 @@ const (
 )
 
 // One local controller. Frames: u32 little-endian length, then <= 1 MiB of
-// Request (Go -> Rust) or Response (Rust -> Go). Authenticate first.
+// Request (client -> engine) or Response (engine -> client). Authenticate first.
 type Request struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	RequestId uint64                 `protobuf:"varint,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"` // nonzero; echoed in replies
@@ -1802,7 +1802,7 @@ const file_litmus_engine_v1_engine_proto_rawDesc = "" +
 	"\vScanSummary\x121\n" +
 	"\x14viewpoints_completed\x18\x01 \x01(\rR\x13viewpointsCompleted\x12?\n" +
 	"\rentities_seen\x18\x02 \x03(\v2\x1a.litmus.engine.v1.SightingR\fentitiesSeen\x12\x1c\n" +
-	"\ttruncated\x18\x03 \x01(\bR\ttruncatedB>Z<git.tryst.online/potato/litmus-controller/internal/engine/pbb\x06proto3"
+	"\ttruncated\x18\x03 \x01(\bR\ttruncatedb\x06proto3"
 
 var (
 	file_litmus_engine_v1_engine_proto_rawDescOnce sync.Once
